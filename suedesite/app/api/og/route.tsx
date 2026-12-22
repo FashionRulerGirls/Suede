@@ -28,6 +28,28 @@ function wordmark() {
   return _wordmark;
 }
 
+// next/og (Satori) fetches the <img src> server-side to rasterize it, so an
+// unvalidated `img` param is an SSRF vector. Only allow images served from our
+// own Supabase storage host (where avatars/review photos live); anything else
+// (internal hosts, arbitrary external URLs) is dropped.
+let _allowedImgHost: string | null | undefined;
+function allowedImgHost(): string | null {
+  if (_allowedImgHost === undefined) {
+    try { _allowedImgHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || '').host || null; }
+    catch { _allowedImgHost = null; }
+  }
+  return _allowedImgHost;
+}
+function safeOgImg(raw: string | null): string {
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:') return '';
+    const host = allowedImgHost();
+    return host && u.host === host ? u.toString() : '';
+  } catch { return ''; }
+}
+
 const INK = '#14120F';
 const LINEN = '#F4F0EA';
 const MUTED = '#6a5f55';
@@ -51,7 +73,7 @@ export async function GET(req: Request) {
   const by = (p.get('by') || '').slice(0, 40);
   const ratingRaw = parseFloat(p.get('rating') || '');
   const rating = Number.isFinite(ratingRaw) ? ratingRaw : null;
-  const img = p.get('img') || '';
+  const img = safeOgImg(p.get('img'));
 
   const eyebrow = kind === 'inquiry' ? 'An Inquiry on Suede' : 'A Review on Suede';
   const fmt = p.get('fmt') === 'story' ? 'story' : 'wide';

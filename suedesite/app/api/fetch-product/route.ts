@@ -85,12 +85,52 @@ function isPrivateV4(ip: string): boolean {
   });
 }
 
+// Expand an IPv6 literal to its 8 16-bit groups, resolving "::" compression and
+// any trailing dotted-quad (e.g. ::ffff:1.2.3.4). Returns null if malformed.
+function expandV6(input: string): number[] | null {
+  let a = input.toLowerCase().split('%')[0]; // drop zone id
+  // Convert a trailing dotted IPv4 into two hex groups so ::ffff:1.2.3.4 and
+  // ::ffff:a9fe:a9fe normalize to the SAME groups (the bug being fixed).
+  const dotted = a.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (dotted) {
+    const parts = dotted[1].split('.').map(Number);
+    if (parts.some((n) => n > 255)) return null;
+    const hi = (parts[0] << 8) | parts[1];
+    const lo = (parts[2] << 8) | parts[3];
+    a = a.slice(0, a.length - dotted[1].length) + hi.toString(16) + ':' + lo.toString(16);
+  }
+  const halves = a.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 ? (halves[1] ? halves[1].split(':') : []) : null;
+  let groups: string[];
+  if (tail === null) {
+    groups = head;
+    if (groups.length !== 8) return null;
+  } else {
+    const fill = 8 - head.length - tail.length;
+    if (fill < 1) return null; // "::" must stand in for at least one group
+    groups = [...head, ...Array(fill).fill('0'), ...tail];
+  }
+  const nums = groups.map((g) => parseInt(g || '0', 16));
+  if (nums.length !== 8 || nums.some((n) => Number.isNaN(n) || n < 0 || n > 0xffff)) return null;
+  return nums;
+}
+
+const v4FromGroups = (hi: number, lo: number) =>
+  `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+
 function isPrivateV6(ip: string): boolean {
-  const a = ip.toLowerCase().split('%')[0]; // drop any zone id
-  if (a === '::1' || a === '::') return true;
-  const mapped = a.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/); // IPv4-mapped
-  if (mapped) return isPrivateV4(mapped[1]);
-  const head = parseInt(a.split(':')[0] || '0', 16);
+  const g = expandV6(ip);
+  if (!g) return true; // unparseable → refuse
+  // :: (unspecified) and ::1 (loopback)
+  if (g.slice(0, 7).every((x) => x === 0) && (g[7] === 0 || g[7] === 1)) return true;
+  // IPv4-mapped (::ffff:a.b.c.d) and NAT64 (64:ff9b::/96) — check the embedded v4
+  const embeddedV4 =
+    (g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0xffff) ||
+    (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0);
+  if (embeddedV4) return isPrivateV4(v4FromGroups(g[6], g[7]));
+  const head = g[0];
   if ((head & 0xfe00) === 0xfc00) return true; // fc00::/7  unique-local
   if ((head & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((head & 0xff00) === 0xff00) return true; // ff00::/8  multicast

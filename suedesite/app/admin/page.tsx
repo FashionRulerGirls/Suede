@@ -17,6 +17,7 @@ import {
   createCapsuleBrand, promoteBrandToCapsule,
 } from '@/lib/adminActions';
 import { normalizeCutout } from '@/lib/imageNormalize';
+import { safeHref } from '@/lib/safeUrl';
 
 type Gate = 'checking' | 'anon' | 'denied' | 'ok';
 type Section = 'overview' | 'growth' | 'reviews' | 'inquiries' | 'clicks' | 'addbrand' | 'brands' | 'requests' | 'claims' | 'applications' | 'flags' | 'feedback' | 'members' | 'export';
@@ -412,7 +413,7 @@ function RequestsSection({ sb }: any) {
     <>
       <H sub="Members' requests to add a brand to The Capsule.">Capsule Requests</H>
       <Table head={['Suggested brand', 'Submitted by', 'Date', 'Actions']} rows={(rows || []).map((r: any) => [
-        <span><b style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{r.name}</b>{r.url && <> · <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}>site</a></>}</span>,
+        <span><b style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{r.name}</b>{safeHref(r.url) && <> · <a href={safeHref(r.url)!} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}>site</a></>}</span>,
         r.by, fmtDate(r.created_at),
         <span style={{ display: 'flex', gap: 8 }}>
           <ActionBtn busy={busy === r.id} onClick={() => act(r.id, () => approveCapsuleRequest(sb, r.id, r.name, r.url))}>Approve</ActionBtn>
@@ -552,7 +553,7 @@ function Detail({ label, value, link }: any) {
   return (
     <div>
       <div style={{ fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 4 }}>{label}</div>
-      {link && value ? <a href={value} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary)', textDecoration: 'underline', wordBreak: 'break-all' }}>{value}</a>
+      {link && safeHref(value) ? <a href={safeHref(value)!} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary)', textDecoration: 'underline', wordBreak: 'break-all' }}>{value}</a>
         : <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>{value || '—'}</div>}
     </div>
   );

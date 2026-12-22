@@ -11,6 +11,7 @@ import { shopOut } from '@/lib/tracking';
 import { useAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/client';
 import { loadBrandReviews, loadBrandInquiries, resolveBrandId, isFollowingBrand, setBrandFollow, brandFollowerCount, loadBrandByName, loadBrandDocs, loadBrandServiceStats, loadMyBrandServiceRating, setBrandServiceRating } from '@/lib/contentData';
+import { safeHref } from '@/lib/safeUrl';
 
 // Interactive star input for the brand customer-service rating.
 function RateStars({ value, onChange, size = 26 }: any) {
@@ -307,7 +308,7 @@ export function BrandScreen({ onRoute, authed = false }: any) {
               : (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {brandDocs.map((doc, i, a) => (
-                    <a key={doc.id} href={doc.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 4px', borderBottom: i < a.length - 1 ? '1px solid var(--border-subtle)' : 'none', textDecoration: 'none' }}>
+                    <a key={doc.id} href={safeHref(doc.url) ?? undefined} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 4px', borderBottom: i < a.length - 1 ? '1px solid var(--border-subtle)' : 'none', textDecoration: 'none' }}>
                       <span style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'var(--text-primary)' }}>{doc.label}</span>
                       <Icon name="arrow-right" size={16} color="var(--text-secondary)" />
                     </a>

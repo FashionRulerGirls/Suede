@@ -1,8 +1,24 @@
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
+import { createClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+// Best-effort per-user rate limit (per warm instance). Not distributed, but it
+// blunts a single caller hammering the paid Claude endpoint; auth is the real
+// gate below.
+const RL_MAX = 15;
+const RL_WINDOW_MS = 60_000;
+const rlHits = new Map<string, number[]>();
+function rateLimited(key: string): boolean {
+  const now = Date.now();
+  const recent = (rlHits.get(key) || []).filter((t) => now - t < RL_WINDOW_MS);
+  if (recent.length >= RL_MAX) { rlHits.set(key, recent); return true; }
+  recent.push(now);
+  rlHits.set(key, recent);
+  return false;
+}
 
 /* Server-side measurement estimator for the AI measurement quiz.
    -----------------------------------------------------------------
@@ -39,6 +55,17 @@ export async function POST(req: Request) {
       { error: 'Measurement estimation is not configured (missing ANTHROPIC_API_KEY).', code: 'not_configured' },
       { status: 503 },
     );
+  }
+
+  // Require a signed-in member — this calls the paid Claude API, so it must not
+  // be an open, anonymous proxy (mirrors /api/fetch-product).
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Please sign in first.', code: 'unauthorized' }, { status: 401 });
+  }
+  if (rateLimited(user.id)) {
+    return NextResponse.json({ error: 'Too many requests — please wait a moment.', code: 'rate_limited' }, { status: 429 });
   }
 
   let body: any;

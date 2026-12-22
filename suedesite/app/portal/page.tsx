@@ -4,6 +4,7 @@ import { Logo, Icon } from '@/components/ds';
 import { createClient } from '@/lib/supabase/client';
 import { loadMyBrands, loadBrandOverview, saveBrandFields, submitContentFlag, loadBrandDocuments, addBrandDocument, deleteBrandDocument, markPortalAccessed, loadMyFlags, type PortalBrand } from '@/lib/portalData';
 import { loadBrandReviews, loadBrandInquiries, postReviewComment, postInquiryResponse } from '@/lib/contentData';
+import { safeHref } from '@/lib/safeUrl';
 
 type Gate = 'checking' | 'anon' | 'nobrand' | 'ok';
 type Section = 'dashboard' | 'edit' | 'reviews' | 'inquiries';
@@ -226,7 +227,7 @@ function Documents({ sb, brand, uid }: any) {
           <div style={{ display: 'flex', flexDirection: 'column', marginBottom: 16 }}>
             {docs.map((d) => (
               <div key={d.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '11px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-                <a href={d.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14.5, color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3 }}>{d.label}</a>
+                <a href={safeHref(d.url) ?? undefined} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14.5, color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3 }}>{d.label}</a>
                 <button onClick={() => del(d.id)} style={{ ...btnGhostSm, color: 'var(--rating-critical)' }}>Remove</button>
               </div>
             ))}
