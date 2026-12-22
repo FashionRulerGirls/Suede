@@ -3,7 +3,7 @@
 import React from 'react';
 import { ReviewCard, SectionHeading, Tabs, Button, Avatar, MeasurementSpec, Badge, Icon, SuedeMatchTag, LoadingMono, SmartImg } from '@/components/ds';
 import { SUEDE_BRANDS } from '@/lib/data';
-import { appState } from '@/lib/appState';
+import { appState, CACHE_TTL_MS } from '@/lib/appState';
 import { SuedeControls } from '@/lib/listControls';
 import { useAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/client';
@@ -78,17 +78,26 @@ export function LookbookScreen({ onRoute, authed = false }: any) {
   React.useEffect(() => {
     const sb = createClient();
     if (!sb) { setDbReviews([]); setDbInquiries([]); setRevReady(true); setInqReady(true); return; }
+    // Skip revalidation if the cached feed is fresh and for the same viewer —
+    // the seeded cache is already shown.
+    if (appState.lookbookUser === (user?.id ?? null) && appState.lookbookReviews && Date.now() - appState.lookbookAt < CACHE_TTL_MS) {
+      setRevReady(true); setInqReady(true); return;
+    }
     let active = true;
     appState.lookbookUser = user?.id ?? null;
-    loadPublishedReviews(sb, user?.id).then((r) => { if (active) { appState.lookbookReviews = r; setDbReviews(r); } }).catch(() => {}).finally(() => { if (active) setRevReady(true); });
+    loadPublishedReviews(sb, user?.id).then((r) => { if (active) { appState.lookbookReviews = r; appState.lookbookAt = Date.now(); setDbReviews(r); } }).catch(() => {}).finally(() => { if (active) setRevReady(true); });
     loadPublishedInquiries(sb, user?.id).then((q) => { if (active) { appState.lookbookInquiries = q; setDbInquiries(q); } }).catch(() => {}).finally(() => { if (active) setInqReady(true); });
     return () => { active = false; };
   }, [user?.id]);
   React.useEffect(() => {
     const sb = createClient();
     if (!sb) return;
+    // Only need names/images/ids to make Capsule brands clickable — not stats.
+    // Reuse the Capsule directory cache if it's already loaded (it carries
+    // stats, which is fine); otherwise fetch a lean, stats-free copy.
+    if (appState.capsuleBrands) { setDbCapsule(appState.capsuleBrands); return; }
     let active = true;
-    loadBrands(sb, { capsuleOnly: true }).then((bs) => { if (active) setDbCapsule(bs); }).catch(() => {});
+    loadBrands(sb, { capsuleOnly: true, withStats: false }).then((bs) => { if (active) setDbCapsule(bs); }).catch(() => {});
     return () => { active = false; };
   }, []);
   const [tab, setTab] = React.useState(appState.lookbookTab || 'reviews');

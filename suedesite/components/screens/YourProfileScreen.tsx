@@ -55,7 +55,7 @@ export function YourProfileScreen({ onRoute }: any) {
     countFollowedBrands(sb, user.id).then((n) => { if (active) setFollowedBrands(n); }).catch(() => {});
     memberFollowerCount(sb, user.id).then((n) => { if (active) setFollowerCount(n); }).catch(() => {});
     loadFollowedBrandNames(sb, user.id).then((names) => { if (active) setFollowedNames(names); }).catch(() => {});
-    loadBrands(sb).then((bs) => { if (active) setDbBrands(bs); }).catch(() => {});
+    loadBrands(sb, { withStats: false }).then((bs) => { if (active) setDbBrands(bs); }).catch(() => {}); // only need names/images for followed-brand thumbnails
     loadMemberFollowers(sb, user.id).then((f) => { if (active) setDbFollowers(f); }).catch(() => {});
     return () => { active = false; };
   }, [user?.id]);

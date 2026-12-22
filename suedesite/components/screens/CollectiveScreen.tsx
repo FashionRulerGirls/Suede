@@ -2,7 +2,7 @@
 import React from 'react';
 /* Suede — The Collective (member discovery) screen. */
 import { SectionHeading, Button, Avatar, MeasurementSpec, SuedeMatchTag, LoadingMono, SmartImg } from '@/components/ds';
-import { appState } from '@/lib/appState';
+import { appState, CACHE_TTL_MS } from '@/lib/appState';
 import { SuedeControls } from '@/lib/listControls';
 import { useAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/client';
@@ -74,11 +74,13 @@ export function CollectiveScreen({ onRoute, authed = false }: any) {
     let alive = true;
     const sb = createClient();
     if (!sb) { setRealMembers([]); return; }
+    // Skip revalidation if the cache is fresh and for the same viewer.
+    if (appState.collectiveUser === (user?.id ?? null) && appState.collectiveMembers && Date.now() - appState.collectiveAt < CACHE_TTL_MS) return;
     appState.collectiveUser = user?.id ?? null;
     (async () => {
       try {
         const rows = await loadCollectiveMembers(sb, user?.id);
-        if (alive) { appState.collectiveMembers = rows; setRealMembers(rows); }
+        if (alive) { appState.collectiveMembers = rows; appState.collectiveAt = Date.now(); setRealMembers(rows); }
       } catch { if (alive && !appState.collectiveMembers) setRealMembers([]); }
     })();
     return () => { alive = false; };

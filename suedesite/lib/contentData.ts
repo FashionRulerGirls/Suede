@@ -475,10 +475,19 @@ export async function loadBrands(
   // Only fetch it for views that actually display ratings/counts; callers that
   // just need names + images (e.g. the home marquee) pass withStats: false.
   const withStats = opts.withStats !== false;
-  let q = sb.from('brands').select('*');
-  if (opts.capsuleOnly) q = q.eq('is_capsule', true);
-  if (opts.homeOnly) q = q.eq('on_home', true);
-  const { data: brands } = await q.order('name');
+  // Explicit column list (omits the heavy long_bio, which list views never show
+  // — the detail page loads it via loadBrandByName). Includes the cached_*
+  // counters; if those columns don't exist yet (0042 not applied), the query
+  // errors and we fall back to select('*') so the brand_stats view still works.
+  const COLS = 'id, slug, name, tagline, founder, founded_year, location, social, shop_url, hero_image_url, is_capsule, status, cached_rating_n, cached_rating_sum, cached_review_count, cached_inquiry_count, cached_follower_count';
+  const runQuery = (cols: string) => {
+    let q = sb.from('brands').select(cols);
+    if (opts.capsuleOnly) q = q.eq('is_capsule', true);
+    if (opts.homeOnly) q = q.eq('on_home', true);
+    return q.order('name');
+  };
+  let { data: brands, error } = await runQuery(COLS);
+  if (error) ({ data: brands } = await runQuery('*')); // cached_* / column missing → resilient
 
   const statsById: Record<string, any> = {};
   if (withStats && brands && brands.length) {

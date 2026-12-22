@@ -132,11 +132,16 @@ export function BrandScreen({ onRoute, authed = false }: any) {
     if (!sb || !brand?.name) { setDbReviews([]); setDbInq([]); setBrandId(null); setFollowing(false); setFollowers(0); setReviewsReady(true); setInqReady(true); return; }
     let active = true;
     setReviewsReady(false); setInqReady(false);
-    loadBrandReviews(sb, brand.name, user?.id).then((r) => { if (active) setDbReviews(r); }).catch(() => {}).finally(() => { if (active) setReviewsReady(true); });
-    loadBrandInquiries(sb, brand.name, user?.id).then((q) => { if (active) setDbInq(q); }).catch(() => {}).finally(() => { if (active) setInqReady(true); });
-    resolveBrandId(sb, brand.name).then(async (id) => {
-      if (!active || !id) return;
+    (async () => {
+      // Resolve the brand id ONCE (reuse brand.id when we already have it from
+      // the directory / loadBrandByName) and thread it everywhere, instead of
+      // three separate resolveBrandId round-trips per page open.
+      const id = brand?.id || (await resolveBrandId(sb, brand.name));
+      if (!active) return;
       setBrandId(id);
+      loadBrandReviews(sb, brand.name, user?.id, id).then((r) => { if (active) setDbReviews(r); }).catch(() => {}).finally(() => { if (active) setReviewsReady(true); });
+      loadBrandInquiries(sb, brand.name, user?.id, id).then((q) => { if (active) setDbInq(q); }).catch(() => {}).finally(() => { if (active) setInqReady(true); });
+      if (!id) return;
       const fc = await brandFollowerCount(sb, id);
       if (active) setFollowers(fc);
       // Follow state is per-member; only meaningful when signed in.
@@ -145,7 +150,7 @@ export function BrandScreen({ onRoute, authed = false }: any) {
       const svc = await loadBrandServiceStats(sb, id);
       if (active) { setServiceAvg(svc.avg); setServiceCount(svc.count); }
       if (user) { const mine = await loadMyBrandServiceRating(sb, user.id, id); if (active) setMyService(mine || 0); }
-    }).catch(() => {});
+    })();
     return () => { active = false; };
   }, [user?.id, brand?.name]);
 

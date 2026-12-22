@@ -3,7 +3,7 @@ import React from 'react';
 /* Suede — The Capsule (brand directory) screen. */
 import { BrandCard, SectionHeading, Button, Icon, StarRating } from '@/components/ds';
 import { SUEDE_BRANDS } from '@/lib/data';
-import { appState } from '@/lib/appState';
+import { appState, CACHE_TTL_MS } from '@/lib/appState';
 import { SuedeControls } from '@/lib/listControls';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/auth';
@@ -45,8 +45,11 @@ export function CapsuleScreen({ onRoute, authed = false }: any) {
   React.useEffect(() => {
     const sb = createClient();
     if (!sb) return;
+    // Skip the background refetch if the cached directory is still fresh — avoids
+    // re-running the full brand load on rapid Capsule⇄brand⇄back bounces.
+    if (appState.capsuleBrands && Date.now() - appState.capsuleBrandsAt < CACHE_TTL_MS) return;
     let active = true;
-    loadBrands(sb, { capsuleOnly: true }).then((bs) => { if (active && bs.length) { appState.capsuleBrands = bs; setDbBrands(bs); } }).catch(() => {});
+    loadBrands(sb, { capsuleOnly: true }).then((bs) => { if (active && bs.length) { appState.capsuleBrands = bs; appState.capsuleBrandsAt = Date.now(); setDbBrands(bs); } }).catch(() => {});
     return () => { active = false; };
   }, []);
   React.useEffect(() => {
