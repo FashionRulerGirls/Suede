@@ -409,7 +409,7 @@ export function Nav({ route, onRoute, authed = false }: any) {
                 {mBrands.map((b: any) => (
                   <button key={b.id || b.name} onClick={() => openResult('brand', () => { appState.brand = b; })} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '10px 24px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                     onMouseEnter={(e) => e.currentTarget.style.background = 'var(--linen)'} onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
-                    <SmartImg src={b.image} w={40} alt="" style={{ width: 40, height: 50, objectFit: 'contain', flex: 'none' }} />
+                    <img src={b.image} alt="" loading="lazy" decoding="async" style={{ width: 40, height: 50, objectFit: 'contain', flex: 'none' }} />
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                       <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>{b.name}</span>
                       <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 520 }}>{b.tagline}</span>
