@@ -116,7 +116,7 @@ export function CapsuleScreen({ onRoute, authed = false }: any) {
         ) : (
         <div className="sd-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '56px 40px' }}>
           {(authed ? brands : brands.slice(0, 6)).map((b: any, i: number) => (
-            <div key={b.name}>
+            <div key={b.id || b.name}>
               <BrandCard layout="feature" name={b.name} image={b.image} tagline={b.tagline}
                 rating={b.rating} reviews={b.reviews} followers={b.followers}
                 onView={() => { appState.brand = b; onRoute('brand'); }}

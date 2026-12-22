@@ -40,7 +40,10 @@ export function BrandCard({
         {/* Plain img (not the resize transform): cutouts are transparent WebP and
             the Supabase transform can wreck the alpha edges. They're already
             normalized to a modest size, so lazy-loading is enough. */}
-        {image && <img src={image} alt={name} loading="lazy" decoding="async" style={{ height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 18px 30px rgba(20,18,15,0.12))' }} />}
+        {/* key={image} forces a fresh <img> when the source changes, so React
+            never reuses a node that still shows the PREVIOUS brand's cutout
+            (which flashed the wrong model while a slow image loaded). */}
+        {image && <img key={image} src={image} alt={name} loading="lazy" decoding="async" style={{ height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 18px 30px rgba(20,18,15,0.12))' }} />}
       </div>
 
       <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-display)', fontWeight: 'var(--fw-regular)', fontSize: feature ? 24 : 20, letterSpacing: 'var(--ls-wide)', textTransform: 'uppercase', color: 'var(--text-heading)', margin: 0 }}>
